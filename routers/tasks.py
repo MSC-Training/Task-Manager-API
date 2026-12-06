@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, HTTPException, status
 from models.task import Task
-from schemas.task import TaskCreate, TaskResponse
+from schemas.task import TaskCreate, TaskResponse, TaskUpdate
 
 router = APIRouter(
     prefix="/tasks",
@@ -54,5 +54,26 @@ def get_task(task_id: int):
             status_code=404,
             detail="Task not found"
         )
+
+    return task
+
+
+@router.patch(
+    "/{task_id}",
+    response_model=TaskResponse
+)
+def update_task(task_id: int, task_data: TaskUpdate):
+    task = tasks.get(task_id)
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    update_data = task_data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(task, field, value)
 
     return task
