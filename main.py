@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from routers.tasks import router as tasks_router
 
 app = FastAPI(
     title="Task Manager API",
@@ -6,6 +7,8 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Register the tasks router with the FastAPI application.
+app.include_router(tasks_router)
 
 @app.get("/")
 def root():
