@@ -33,3 +33,11 @@ def create_task(task_data: TaskCreate):
     next_task_id += 1
 
     return new_task
+
+
+@router.get(
+    "/",
+    response_model=list[TaskResponse]
+)
+def get_all_tasks():
+    return list(tasks.values())
