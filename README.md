@@ -1,3 +1,19 @@
+## Task Manager API
+
+I built a Task Manager API using **FastAPI**. The project allows users to create, view, update, and delete tasks using CRUD operations.
+
+I used:
+- **FastAPI** to build the API endpoints.
+- **Pydantic** schemas to validate incoming data.
+- **Pytest** to write automated tests.
+- **In-memory storage** using a Python dictionary to store tasks.
+
+The project is organized into separate folders for models, schemas, routers, and tests to keep the code clean and organized.
+
+**Note:** The project currently uses in-memory storage instead of a database, so the data is lost when the application stops.
+
+## Project Structure & Workflow
+![Project Structure and Workflow](./task-manager-api-flow.png)
 
 ## API Usage Examples
 
@@ -117,29 +133,6 @@ The task is successfully deleted. No response body is returned.
 }
 ```
 
-
-## Project Structure
-
-```text
-Task-Manager-API/
-│
-├── main.py
-├── models/
-│   ├── __init__.py
-│   └── task.py
-├── schemas/
-│   ├── __init__.py
-│   └── task.py
-├── routers/
-│   ├── __init__.py
-│   └── tasks.py
-├── tests/
-│   └── test_tasks.py
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
-
 ### File Responsibilities and Hints
 
 | File | Responsibility / Hint |
@@ -149,17 +142,6 @@ Task-Manager-API/
 | `schemas/task.py` | Defines Pydantic schemas for input validation and API responses. |
 | `routers/tasks.py` | Contains the five CRUD endpoints and in-memory task storage. |
 | `tests/test_tasks.py` | Contains automated tests for API functionality and validation. |
-| `requirements.txt` | Lists the Python dependencies required by the project. |
-| `.gitignore` | Specifies files and folders Git should ignore. |
-| `README.md` | Documents the project, installation, endpoints, and usage examples. |
-
-### About `__init__.py` Files
-
-The `__init__.py` files are placed inside the `models`, `schemas`, and `routers` directories.
-
-**Hint:** They help organize these directories as Python packages and support importing their modules.
-They can remain empty because this project does not require package initialization code.
-
 
 ### API Operation Hints
 
