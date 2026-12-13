@@ -223,3 +223,18 @@ def test_add_tags_to_task(db_setup):
 
     assert response.status_code == 200
     assert response.json()["tags"] == ["backend", "database"]
+
+
+def test_create_user_with_duplicate_email(db_setup):
+    user_data = {
+        "username": "Malk",
+        "email": "malk@example.com",
+    }
+
+    first_response = db_setup.post("/users/", json=user_data)
+    second_response = db_setup.post("/users/", json=user_data)
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 409
+    assert second_response.json()["detail"] == "Email already exists"
+
