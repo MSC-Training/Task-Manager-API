@@ -1,19 +1,32 @@
-class Task:
-    """
-    Represents a task in the task management system.
 
-    Stores the task ID, title, description, and completion status.
-    """
+from datetime import datetime
+from typing import TYPE_CHECKING
 
-    def __init__(
-        self,
-        id: int,
-        title: str,
-        description: str | None = None,
-        is_done: bool = False
-    ):
-        """Initialize a task with its details."""
-        self.id = id
-        self.title = title
-        self.description = description
-        self.is_done = is_done
+from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from models.base import Base
+
+if TYPE_CHECKING:
+    from models.tag import Tag
+    from models.user import User
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text, default=None)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    due_date: Mapped[datetime | None] = mapped_column(default=None)
+
+    owner: Mapped["User"] = relationship(back_populates="tasks")
+    tags: Mapped[list["Tag"]] = relationship(
+        secondary="task_tags",
+        back_populates="tasks",
+        lazy="selectin",
+    )
