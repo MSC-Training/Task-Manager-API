@@ -1,6 +1,5 @@
 
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import Select
 
 from models.tag import Tag
@@ -12,9 +11,7 @@ class TaskQueryBuilder:
     """Build task queries by chaining filters."""
 
     def __init__(self) -> None:
-        self._statement: Select[tuple[Task]] = (
-            select(Task).options(selectinload(Task.tags))
-        )
+        self._statement: Select[tuple[Task]] = select(Task)
 
     def with_status(self, status: TaskStatus) -> "TaskQueryBuilder":
         """Filter tasks by status."""
@@ -40,3 +37,4 @@ class TaskQueryBuilder:
     def build(self) -> Select[tuple[Task]]:
         """Return the constructed SQL statement."""
         return self._statement
+
