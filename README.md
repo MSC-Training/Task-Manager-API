@@ -19,10 +19,9 @@ uvicorn main:app --reload
 
 Open `http://127.0.0.1:8000/docs` to explore the API.
 
-For the API, Alembic owns schema creation and updates. Do not run
-`database/schema.sql` against the same database before applying migrations.
-Use `schema.sql` and `seed.sql` for the raw-SQL learning exercise on a fresh
-database.
+For the API database, Alembic owns schema creation and updates. Do not run
+`database/schema.sql` against that database: it creates the same tables outside
+Alembic's migration history.
 
 ## Raw SQL learning files
 
@@ -32,15 +31,25 @@ database.
 - CRUD, joins, aggregates, transactions, and query plans: `database/queries.sql`
 - Index measurements: [docs/index-results.md](docs/index-results.md)
 
-To load the raw SQL schema and seed into the Compose database:
+### Run the raw-SQL exercise separately
+
+Use a temporary MySQL container so the raw SQL exercise cannot conflict with
+the API database managed by Alembic:
 
 ```powershell
-Get-Content database/schema.sql | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
-Get-Content database/seed.sql | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" task_manager_db'
+docker run --rm --name task-manager-sql-lab -e MYSQL_ROOT_PASSWORD=labpass -p 3308:3306 -d mysql:8.0
+docker exec task-manager-sql-lab sh -c 'until mysqladmin ping -h localhost -plabpass --silent; do sleep 2; done'
+Get-Content database/schema.sql | docker exec -i task-manager-sql-lab mysql -uroot -plabpass
+Get-Content database/seed.sql | docker exec -i task-manager-sql-lab mysql -uroot -plabpass task_manager_db
 ```
 
-Run the index-removal comparison in `database/queries.sql` only against a
-disposable database with representative data.
+Run `database/queries.sql` against this SQL-lab database. Its index comparison
+temporarily drops and recreates an index, so do not run it against important
+data. Stop the disposable server when done:
+
+```powershell
+docker stop task-manager-sql-lab
+```
 
 ## API examples
 
@@ -115,14 +124,19 @@ Run the API tests against the isolated in-memory SQLite database:
 pytest -q
 ```
 
-The MySQL schema integration test is opt-in. Set `MYSQL_TEST_DATABASE_URL` to a
-separate MySQL test database that has been upgraded with Alembic, then run:
+The MySQL schema integration test is opt-in and uses the synchronous
+`pymysql` driver. Create a separate test database, migrate it, then run:
 
 ```powershell
+docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS task_manager_test"'
+$env:DATABASE_URL="mysql+aiomysql://root:<your-password>@127.0.0.1:3307/task_manager_test"
+alembic upgrade head
+$env:MYSQL_TEST_DATABASE_URL="mysql+pymysql://root:<your-password>@127.0.0.1:3307/task_manager_test"
 pytest -q tests/test_mysql_schema.py
 ```
 
-Do not point the integration test at a production database.
+Replace `<your-password>` with the local password from `.env`. Do not point the
+integration test at the API database or a production database.
 
 ## Query performance
 

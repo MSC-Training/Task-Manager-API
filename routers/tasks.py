@@ -60,26 +60,21 @@ async def get_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
 
 @router.post("/", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 async def create_task(task_data: TaskCreate, db: AsyncSession = Depends(get_db)):
-    owner = await db.get(User, task_data.user_id)
-    if owner is None:
-        raise HTTPException(status_code=404, detail="User not found")
+    async with db.begin():
+        owner = await db.get(User, task_data.user_id)
+        if owner is None:
+            raise HTTPException(status_code=404, detail="User not found")
 
-    try:
-        async with db.begin_nested():
-            task = Task(
-                user_id=task_data.user_id,
-                title=task_data.title,
-                description=task_data.description,
-                status=task_status(task_data.is_done),
-                tags=await get_tags(db, task_data.tag_names),
-            )
-            db.add(task)
-            await db.flush()
-            await db.refresh(task, attribute_names=["tags"])
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
+        task = Task(
+            user_id=task_data.user_id,
+            title=task_data.title,
+            description=task_data.description,
+            status=task_status(task_data.is_done),
+            tags=await get_tags(db, task_data.tag_names),
+        )
+        db.add(task)
+        await db.flush()
+        await db.refresh(task, attribute_names=["tags"])
     return task_to_response(task)
 
 
@@ -100,7 +95,11 @@ async def get_all_tasks(
     if search:
         builder.search(search)
 
-    statement = builder.build()
+    statement = builder.build().with_only_columns(
+        Task.id,
+        Task.title,
+        Task.status,
+    )
     count_statement = select(func.count(func.distinct(Task.id))).select_from(Task)
     if status_filter:
         count_statement = count_statement.where(Task.status == status_filter)
@@ -119,7 +118,7 @@ async def get_all_tasks(
     statement = statement.order_by(Task.id)
 
     result = await db.execute(statement.limit(limit).offset(offset))
-    tasks = result.scalars().unique().all()
+    tasks = result.all()
     return TaskListResponse(
         items=[
             TaskSummary(id=task.id, title=task.title, status=task.status)
@@ -202,3 +201,4 @@ async def delete_task(task_id: int, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Task not found")
     await db.delete(task)
     await db.commit()
+
