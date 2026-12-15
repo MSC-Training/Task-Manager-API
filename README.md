@@ -1,163 +1,136 @@
-## Task Manager API
+# Task Manager API – Database Track
 
-I built a Task Manager API using **FastAPI**. The project allows users to create, view, update, and delete tasks using CRUD operations.
+FastAPI task management API backed by MySQL 8, SQLAlchemy 2.x async sessions,
+and Alembic migrations.
 
-I used:
-- **FastAPI** to build the API endpoints.
-- **Pydantic** schemas to validate incoming data.
-- **Pytest** to write automated tests.
-- **In-memory storage** using a Python dictionary to store tasks.
+## Start the API
 
-The project is organized into separate folders for models, schemas, routers, and tests to keep the code clean and organized.
+In PowerShell, copy the example environment file and replace `change-me` with a
+local MySQL root password. Keep the password in `MYSQL_ROOT_PASSWORD` and
+`DATABASE_URL` in sync.
 
-**Note:** The project currently uses in-memory storage instead of a database, so the data is lost when the application stops.
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+python -m pip install -r requirements.txt
+docker compose up -d
+alembic upgrade head
+uvicorn main:app --reload
+```
 
-## Project Structure & Workflow
+Open `http://127.0.0.1:8000/docs` to explore the API.
+
+For the API, Alembic owns schema creation and updates. Do not run
+`database/schema.sql` against the same database before applying migrations.
+Use `schema.sql` and `seed.sql` for the raw-SQL learning exercise on a fresh
+database.
+
+## Raw SQL learning files
+
+- [ERD](docs/erd.svg)
+- Schema: `database/schema.sql`
+- Sample data: `database/seed.sql`
+- CRUD, joins, aggregates, transactions, and query plans: `database/queries.sql`
+- Index measurements: [docs/index-results.md](docs/index-results.md)
+
+To load the raw SQL schema and seed into the Compose database:
+
+```powershell
+Get-Content database/schema.sql | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
+Get-Content database/seed.sql | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" task_manager_db'
+```
+
+Run the index-removal comparison in `database/queries.sql` only against a
+disposable database with representative data.
+
+## API examples
+
+Create a user:
+
+```http
+POST /users/
+Content-Type: application/json
+
+{"username":"Malk","email":"malk@example.com"}
+```
+
+Create a task and its tags:
+
+```http
+POST /tasks/
+Content-Type: application/json
+
+{"user_id":1,"title":"Learn SQLAlchemy","description":"Async ORM","is_done":false,"tag_names":["database","learning"]}
+```
+
+List tasks with filters and pagination:
+
+```http
+GET /tasks/?status=completed&tag=database&search=SQL&limit=20&offset=0
+```
+
+The list response is a summary with a total:
+
+```json
+{
+  "items": [{"id": 1, "title": "Learn SQLAlchemy", "status": "completed"}],
+  "total": 1,
+  "limit": 20,
+  "offset": 0
+}
+```
+
+Get full task details, including tags:
+
+```http
+GET /tasks/1
+```
+
+Get a user's tasks:
+
+```http
+GET /users/1/tasks
+```
+
+Add tags to a task:
+
+```http
+POST /tasks/1/tags
+Content-Type: application/json
+
+{"names":["work","backend"]}
+```
+
+Update or delete a task with `PATCH /tasks/{id}` or `DELETE /tasks/{id}`.
+For example:
+
+```json
+{"status":"completed"}
+```
+
+## Tests
+
+Run the API tests against the isolated in-memory SQLite database:
+
+```powershell
+pytest -q
+```
+
+The MySQL schema integration test is opt-in. Set `MYSQL_TEST_DATABASE_URL` to a
+separate MySQL test database that has been upgraded with Alembic, then run:
+
+```powershell
+pytest -q tests/test_mysql_schema.py
+```
+
+Do not point the integration test at a production database.
+
+## Query performance
+
+See [docs/query-performance.md](docs/query-performance.md) for measured query
+counts for the task list, task detail, N+1 pattern, `selectinload`, and
+`joinedload`.
+
+## Project structure
+
 ![Project Structure and Workflow](./task-manager-api-flow.png)
 
-## API Usage Examples
-
-### 1. Create a Task
-
-**Request**
-
-POST `/tasks/`
-
-```json
-{
-  "title": "Learn FastAPI",
-  "description": "Practice building REST APIs",
-  "is_done": false
-}
-```
-
-**Response — 201 Created**
-
-```json
-{
-  "id": 1,
-  "title": "Learn FastAPI",
-  "description": "Practice building REST APIs",
-  "is_done": false
-}
-```
-
-### 2. Get All Tasks
-
-**Request**
-
-GET `/tasks/`
-
-**Response — 200 OK**
-
-```json
-[
-  {
-    "id": 1,
-    "title": "Learn FastAPI",
-    "description": "Practice building REST APIs",
-    "is_done": false
-  },
-  {
-    "id": 2,
-    "title": "Learn Python",
-    "description": "Practice Python basics",
-    "is_done": true
-  }
-]
-```
-
-### 3. Get a Task by ID
-
-**Request**
-
-GET `/tasks/1`
-
-**Response — 200 OK**
-
-```json
-{
-  "id": 1,
-  "title": "Learn FastAPI",
-  "description": "Practice building REST APIs",
-  "is_done": false
-}
-```
-
-**Response — 404 Not Found**
-
-```json
-{
-  "detail": "Task not found"
-}
-```
-
-### 4. Update a Task
-
-**Request**
-
-PATCH `/tasks/1`
-
-```json
-{
-  "is_done": true
-}
-```
-
-**Response — 200 OK**
-
-```json
-{
-  "id": 1,
-  "title": "Learn FastAPI",
-  "description": "Practice building REST APIs",
-  "is_done": true
-}
-```
-
-### 5. Delete a Task
-
-**Request**
-
-DELETE `/tasks/1`
-
-**Response — 204 No Content**
-
-The task is successfully deleted. No response body is returned.
-
-**Response — 404 Not Found**
-
-```json
-{
-  "detail": "Task not found"
-}
-```
-
-### File Responsibilities and Hints
-
-| File | Responsibility / Hint |
-|---|---|
-| `main.py` | Creates the FastAPI application and registers the tasks router. |
-| `models/task.py` | Defines the Task class and its attributes. |
-| `schemas/task.py` | Defines Pydantic schemas for input validation and API responses. |
-| `routers/tasks.py` | Contains the five CRUD endpoints and in-memory task storage. |
-| `tests/test_tasks.py` | Contains automated tests for API functionality and validation. |
-
-### API Operation Hints
-
-| Operation | Hint |
-|---|---|
-| Create Task | The API automatically generates a unique ID for each new task. |
-| Get All Tasks | Returns all tasks currently stored in memory. |
-| Get Task by ID | Retrieves a specific task using its ID. Returns 404 if the task does not exist. |
-| Update Task | Uses PATCH to update only the fields provided by the client. |
-| Delete Task | Removes the selected task from memory. Returns 404 if the task does not exist. |
-
-### Validation and Error Handling
-
-- Titles must contain at least one non-whitespace character.
-- Task titles must not exceed 100 characters.
-- Invalid request data returns `422 Unprocessable Entity`.
-- Requests for non-existent tasks return `404 Not Found`.
-- Successful task creation returns `201 Created`.
-- Successful task deletion returns `204 No Content`.
