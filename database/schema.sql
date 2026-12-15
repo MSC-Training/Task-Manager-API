@@ -7,7 +7,7 @@ CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Create the tasks table.
@@ -20,7 +20,7 @@ CREATE TABLE tasks (
     CONSTRAINT chk_tasks_status
         CHECK (status IN ('pending', 'in_progress', 'completed')),
     due_date DATETIME,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_tasks_user
         FOREIGN KEY (user_id)
@@ -28,11 +28,13 @@ CREATE TABLE tasks (
         ON DELETE CASCADE
 );
 
+CREATE INDEX ix_tasks_user_id ON tasks(user_id);
+
 -- Create the tags table.
 CREATE TABLE tags (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Create the task_tags junction table.

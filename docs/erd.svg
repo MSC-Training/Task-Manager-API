@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430">
+  <rect width="900" height="430" fill="#ffffff"/>
+  <style>
+    .box{fill:#fff;stroke:#2563eb;stroke-width:2}.title{font:bold 20px Arial;fill:#1e3a8a}.field{font:16px Arial;fill:#111827}.line{stroke:#475569;stroke-width:2}.label{font:14px Arial;fill:#475569}
+  </style>
+  <rect class="box" x="30" y="70" width="230" height="220" rx="8"/>
+  <text class="title" x="115" y="105">users</text>
+  <text class="field" x="50" y="145">PK id INT</text>
+  <text class="field" x="50" y="175">username VARCHAR(100)</text>
+  <text class="field" x="50" y="205">email VARCHAR(255) UNIQUE</text>
+  <text class="field" x="50" y="235">created_at TIMESTAMP</text>
+
+  <rect class="box" x="335" y="40" width="230" height="280" rx="8"/>
+  <text class="title" x="415" y="75">tasks</text>
+  <text class="field" x="355" y="115">PK id INT</text>
+  <text class="field" x="355" y="145">FK user_id INT</text>
+  <text class="field" x="355" y="175">title VARCHAR(200)</text>
+  <text class="field" x="355" y="205">description TEXT</text>
+  <text class="field" x="355" y="235">status VARCHAR(20)</text>
+  <text class="field" x="355" y="265">due_date DATETIME</text>
+  <text class="field" x="355" y="295">created_at TIMESTAMP</text>
+
+  <rect class="box" x="640" y="70" width="230" height="220" rx="8"/>
+  <text class="title" x="720" y="105">tags</text>
+  <text class="field" x="660" y="145">PK id INT</text>
+  <text class="field" x="660" y="175">name VARCHAR(50) UNIQUE</text>
+  <text class="field" x="660" y="205">created_at TIMESTAMP</text>
+
+  <rect class="box" x="400" y="350" width="100" height="60" rx="8"/>
+  <text class="title" x="415" y="375" style="font-size:15px">task_tags</text>
+  <text class="field" x="410" y="397" style="font-size:13px">PK/FK task_id, tag_id</text>
+
+  <line class="line" x1="260" y1="180" x2="335" y2="180"/>
+  <text class="label" x="285" y="170">1:N</text>
+  <line class="line" x1="565" y1="180" x2="640" y2="180"/>
+  <text class="label" x="585" y="170">N:M</text>
+  <line class="line" x1="450" y1="320" x2="450" y2="350"/>
+  <text class="label" x="455" y="338">junction</text>
+</svg>
