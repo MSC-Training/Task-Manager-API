@@ -54,3 +54,4 @@ CREATE TABLE task_tags (
         REFERENCES tags(id)
         ON DELETE CASCADE
 );
+

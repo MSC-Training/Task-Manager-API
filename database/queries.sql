@@ -292,3 +292,4 @@ JOIN task_tags tt
 JOIN tags tg
     ON tg.id = tt.tag_id
 WHERE tg.name = 'Database';
+
