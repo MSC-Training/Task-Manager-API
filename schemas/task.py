@@ -10,7 +10,7 @@ TaskStatus = Literal["pending", "in_progress", "completed"]
 class TaskCreate(BaseModel):
     """Schema for creating a new task."""
 
-    title: str = Field(min_length=1, max_length=100)
+    title: str = Field(min_length=1, max_length=200)
     description: str | None = None
     is_done: bool = False
     user_id: int
@@ -28,7 +28,7 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     """Schema for partially updating an existing task."""
 
-    title: str | None = Field(default=None, min_length=1, max_length=100)
+    title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
     is_done: bool | None = None
     status: TaskStatus | None = None
@@ -84,3 +84,4 @@ class TaskListResponse(BaseModel):
 
 class TaskTagRequest(BaseModel):
     names: list[str] = Field(min_length=1)
+
