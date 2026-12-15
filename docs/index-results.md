@@ -27,3 +27,4 @@ was about 0.35–0.55 ms. Timings are specific to this local run; the important
 result is the plan changing from a full table scan to an index lookup for a
 selective `user_id` filter. With a very small table, MySQL may still prefer a
 table scan.
+
